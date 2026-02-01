@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Inventory Dashboard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
 </head>
 <body>
   <header>
@@ -13,6 +13,16 @@
       <p class="eyebrow">Inventory</p>
       <h1>Track items and quantities</h1>
       <p class="subhead">Data is stored locally in SQLite so it persists between runs.</p>
+    </div>
+    <div class="summary">
+      <div>
+        <p class="label">Items</p>
+        <p class="value">{{ items|length }}</p>
+      </div>
+      <div>
+        <p class="label">Total Qty</p>
+        <p class="value">{{ total_qty }}</p>
+      </div>
     </div>
   </header>
 
@@ -38,6 +48,7 @@
 
     <section class="card">
       <h2>Inventory list</h2>
+      <div class="table-wrap">
       {% if items %}
       <table>
         <thead>
@@ -58,32 +69,9 @@
       {% else %}
         <p class="muted">No data yet.</p>
       {% endif %}
+      </div>
     </section>
   </main>
 
-  <script>
-    const form = document.querySelector('#add-form');
-    const statusEl = document.querySelector('#form-status');
-
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      statusEl.textContent = 'Saving…';
-      const formData = new FormData(form);
-      const payload = Object.fromEntries(formData.entries());
-      const res = await fetch('/api/data', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        statusEl.textContent = 'Saved!';
-        setTimeout(() => (statusEl.textContent = ''), 1500);
-        window.location.reload();
-      } else {
-        const error = await res.json();
-        statusEl.textContent = error.error || 'Error saving data';
-      }
-    });
-  </script>
 </body>
 </html>

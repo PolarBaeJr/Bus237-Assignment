@@ -8,6 +8,7 @@ BASE_DIR = Path(__file__).parent
 DB_PATH = BASE_DIR / "dashboard.db"
 
 app = Flask(__name__)
+_db_ready = False
 
 
 def get_conn():
@@ -41,9 +42,12 @@ def init_db():
         conn.commit()
 
 
-@app.before_first_request
+@app.before_request
 def bootstrap():
-    init_db()
+    global _db_ready
+    if not _db_ready:
+        init_db()
+        _db_ready = True
 
 
 @app.route("/")
@@ -52,10 +56,11 @@ def index():
         items = conn.execute(
             "SELECT id, name, quantity FROM items ORDER BY name"
         ).fetchall()
-    return render_template("index.html", items=items)
+        total_qty = sum(row["quantity"] for row in items)
+    return render_template("index.html", items=items, total_qty=total_qty)
 
 
-@app.post("/api/data")
+@app.post("/api/items")
 def add_item():
     payload = request.get_json() or request.form
     name = (payload.get("name") or "").strip()
@@ -81,8 +86,8 @@ def add_item():
     return jsonify({"status": "ok"}), 201
 
 
-@app.get("/api/data")
-def list_metrics():
+@app.get("/api/items")
+def list_items():
     with get_conn() as conn:
         rows = conn.execute(
             "SELECT id, name, quantity FROM items ORDER BY name"
@@ -107,6 +112,11 @@ def seed():
     return redirect(url_for("index"))
 
 
+# Legacy paths kept for compatibility
+app.add_url_rule("/api/data", view_func=list_items, methods=["GET"])
+app.add_url_rule("/api/data", view_func=add_item, methods=["POST"])
+
+
 if __name__ == "__main__":
     init_db()
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    app.run(debug=True, host="0.0.0.0", port=8000)

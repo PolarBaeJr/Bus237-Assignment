@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">Inventory</p>
+      <h1>Track items and quantities</h1>
+      <p class="subhead">Data is stored locally in SQLite so it persists between runs.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Add item</h2>
+      <form id="add-form">
+        <label>
+          Item name
+          <input type="text" name="name" required placeholder="e.g., Pens" />
+        </label>
+        <label>
+          Quantity
+          <input type="number" name="quantity" min="0" step="1" required />
+        </label>
+        <button type="submit">Save</button>
+        <p id="form-status" class="status"></p>
+      </form>
+      <form action="{{ url_for('seed') }}" method="post" class="seed">
+        <button type="submit">Seed sample data</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Inventory list</h2>
+      {% if items %}
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Quantity</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item["name"] }}</td>
+              <td>{{ item["quantity"] }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="muted">No data yet.</p>
+      {% endif %}
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector('#add-form');
+    const statusEl = document.querySelector('#form-status');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      statusEl.textContent = 'Saving…';
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+      const res = await fetch('/api/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        statusEl.textContent = 'Saved!';
+        setTimeout(() => (statusEl.textContent = ''), 1500);
+        window.location.reload();
+      } else {
+        const error = await res.json();
+        statusEl.textContent = error.error || 'Error saving data';
+      }
+    });
+  </script>
+</body>
+</html>
